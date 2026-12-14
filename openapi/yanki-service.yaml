@@ -1,0 +1,117 @@
+openapi: 3.0.3
+info:
+  title: Yanki Service API
+  version: 1.0.0
+  description: |
+    API para crear y consultar billeteras Yanki.
+    El servicio persiste las billeteras en MongoDB.
+tags:
+  - name: Wallets
+    description: Operaciones sobre billeteras
+paths:
+  /api/v1/wallets:
+    post:
+      tags:
+        - Wallets
+      summary: Crear una billetera
+      description: |
+        Crea una billetera si el número de teléfono no está asociado a otra.
+        La implementación actual propaga el error de negocio como un error
+        interno del servidor; no hay un manejador que lo convierta en 409.
+      operationId: createWallet
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateWalletRequest'
+            example:
+              phoneNumber: "+51987654321"
+              documentNumber: "12345678"
+              email: "usuario@example.com"
+              debitCardId: "card-123"
+      responses:
+        '201':
+          description: Billetera creada correctamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Wallet'
+        '400':
+          description: Solicitud inválida; por ejemplo, faltan campos requeridos o el email no es válido
+        '500':
+          description: Error interno del servidor, incluido el caso de un teléfono que ya tiene una billetera
+  /api/v1/wallets/phone/{phone}:
+    get:
+      tags:
+        - Wallets
+      summary: Consultar una billetera por teléfono
+      operationId: findWalletByPhone
+      parameters:
+        - name: phone
+          in: path
+          required: true
+          description: Número de teléfono asociado a la billetera
+          schema:
+            type: string
+          example: "+51987654321"
+      responses:
+        '200':
+          description: Billetera encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Wallet'
+        '404':
+          description: No existe una billetera para el número de teléfono indicado
+components:
+  schemas:
+    CreateWalletRequest:
+      type: object
+      required:
+        - phoneNumber
+        - documentNumber
+        - email
+      properties:
+        phoneNumber:
+          type: string
+          description: Número de teléfono que identifica la billetera
+          minLength: 1
+        documentNumber:
+          type: string
+          description: Número del documento de identidad
+          minLength: 1
+        email:
+          type: string
+          format: email
+          description: Dirección de correo electrónico del titular
+          minLength: 1
+        debitCardId:
+          type: string
+          nullable: true
+          description: Identificador de la tarjeta de débito asociada, si existe
+    Wallet:
+      type: object
+      required:
+        - phoneNumber
+        - documentNumber
+        - email
+      properties:
+        id:
+          type: string
+          nullable: true
+          description: Identificador asignado por MongoDB; puede no estar presente antes de guardar
+        phoneNumber:
+          type: string
+          description: Número de teléfono asociado a la billetera
+        documentNumber:
+          type: string
+          description: Número del documento de identidad
+        email:
+          type: string
+          format: email
+          description: Dirección de correo electrónico del titular
+        debitCardId:
+          type: string
+          nullable: true
+          description: Identificador de la tarjeta de débito asociada, si existe
